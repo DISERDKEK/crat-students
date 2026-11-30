@@ -4,30 +4,30 @@ const getStudentsBtn = document.getElementById("get-students-btn");
 const studentsTableBody = document.querySelector("#students-table tbody");
 const addStudentForm = document.getElementById("add-student-form");
 
-function getStudents() {
-  fetch(BASE_URL)
-    .then((response) => {
-      if (!response.ok) {
-        throw new Error(`Помилка HTTP: ${response.status}`);
-      }
-      return response.json();
-    })
-    .then((students) => {
-      renderStudents(students);
-    })
-    .catch((error) => console.error("Помилка при отриманні студентів:", error));
+async function getStudents() {
+  try {
+    const response = await fetch(BASE_URL);
+
+    if (!response.ok) {
+      throw new Error(`Помилка HTTP: ${response.status}`);
+    }
+
+    const students = await response.json();
+    renderStudents(students);
+  } catch (error) {
+    console.error("Помилка при отриманні студентів:", error);
+  }
 }
 
 function renderStudents(students) {
   const markup = students
     .map(
-      ({ id, name, age, course, skills, email, isEnrolled }) => `
+      ({ id, name, age, email }) => `
       <tr>
         <td>${id}</td>
         <td>${name}</td>
         <td>${age}</td>
         <td>${email}</td>
-        <td>${isEnrolled ? "Записаний" : "Не записаний"}</td>
         <td>
           <button type="button" class="update-btn" data-id="${id}">Оновити</button>
           <button type="button" class="delete-btn" data-id="${id}">Видалити</button>
@@ -40,49 +40,43 @@ function renderStudents(students) {
   studentsTableBody.innerHTML = markup;
 }
 
-function addStudent(e) {
+async function addStudent(e) {
   e.preventDefault();
 
   const newStudent = {
     name: document.getElementById("name").value.trim(),
     age: Number(document.getElementById("age").value),
-    course: document.getElementById("course").value.trim(),
-    skills: document
-      .getElementById("skills")
-      .value.split(",")
-      .map((skill) => skill.trim())
-      .filter(Boolean),
     email: document.getElementById("email").value.trim(),
-    isEnrolled: document.getElementById("isEnrolled").checked,
   };
 
-  fetch(BASE_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(newStudent),
-  })
-    .then((response) => {
-      if (!response.ok) {
-        throw new Error(`Помилка HTTP: ${response.status}`);
-      }
-      return response.json();
-    })
-    .then(() => {
-      addStudentForm.reset();
-      getStudents();
-    })
-    .catch((error) => console.error("Помилка при додаванні студента:", error));
+  try {
+    const response = await fetch(BASE_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(newStudent),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Помилка HTTP: ${response.status}`);
+    }
+
+    await response.json();
+    addStudentForm.reset();
+    await getStudents();
+  } catch (error) {
+    console.error("Помилка при додаванні студента:", error);
+  }
 }
 
-function updateStudent(id) {
-  const newCourse = prompt("Введіть новий курс для студента (залиште порожнім, щоб не змінювати):");
-  const newAge = prompt("Введіть новий вік студента (залиште порожнім, щоб не змінювати):");
+async function updateStudent(id) {
+  const newName = prompt("Введіть нове ім'я (залиште порожнім, щоб не змінювати):");
+  const newAge = prompt("Введіть новий вік (залиште порожнім, щоб не змінювати):");
 
   const updatedData = {};
-  if (newCourse !== null && newCourse.trim() !== "") {
-    updatedData.course = newCourse.trim();
+  if (newName !== null && newName.trim() !== "") {
+    updatedData.name = newName.trim();
   }
   if (newAge !== null && newAge.trim() !== "" && !isNaN(Number(newAge))) {
     updatedData.age = Number(newAge);
@@ -90,36 +84,40 @@ function updateStudent(id) {
 
   if (Object.keys(updatedData).length === 0) return;
 
-  fetch(`${BASE_URL}/${id}`, {
-    method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(updatedData),
-  })
-    .then((response) => {
-      if (!response.ok) {
-        throw new Error(`Помилка HTTP: ${response.status}`);
-      }
-      return response.json();
-    })
-    .then(() => {
-      getStudents();
-    })
-    .catch((error) => console.error("Помилка при оновленні студента:", error));
+  try {
+    const response = await fetch(`${BASE_URL}/${id}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(updatedData),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Помилка HTTP: ${response.status}`);
+    }
+
+    await response.json();
+    await getStudents();
+  } catch (error) {
+    console.error("Помилка при оновленні студента:", error);
+  }
 }
 
-function deleteStudent(id) {
-  fetch(`${BASE_URL}/${id}`, {
-    method: "DELETE",
-  })
-    .then((response) => {
-      if (!response.ok) {
-        throw new Error(`Помилка HTTP: ${response.status}`);
-      }
-      getStudents();
-    })
-    .catch((error) => console.error("Помилка при видаленні студента:", error));
+async function deleteStudent(id) {
+  try {
+    const response = await fetch(`${BASE_URL}/${id}`, {
+      method: "DELETE",
+    });
+
+    if (!response.ok) {
+      throw new Error(`Помилка HTTP: ${response.status}`);
+    }
+
+    await getStudents();
+  } catch (error) {
+    console.error("Помилка при видаленні студента:", error);
+  }
 }
 
 getStudentsBtn.addEventListener("click", getStudents);
