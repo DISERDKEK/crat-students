@@ -1,4 +1,4 @@
-const BASE_URL = "http://localhost:3000/students";
+const BASE_URL = "https://crat-students.onrender.com/students";
 
 const getStudentsBtn = document.getElementById("get-students-btn");
 const studentsTableBody = document.querySelector("#students-table tbody");
